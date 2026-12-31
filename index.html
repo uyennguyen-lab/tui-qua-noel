@@ -33,7 +33,6 @@ main{width:min(1120px,calc(100% - 24px));margin:32px auto 40px;display:grid;grid
 #go:disabled{cursor:default}#go:disabled span{color:var(--soft)}
 #deer{right:-9%;bottom:-6%;width:27%;pointer-events:none;filter:drop-shadow(0 8px 10px #2b0d5d88)}
 .card{position:relative;background:var(--cream);border-radius:20px;border-bottom:6px solid var(--deep);padding:34px 24px 20px;box-shadow:0 14px 34px #2b0d5d66}
-.card+.card{margin-top:38px}
 .cap{position:absolute;left:-8px;top:-18px;width:calc(100% + 16px);height:40px;pointer-events:none}
 h2{font:800 24px/1.15 "Baloo 2",sans-serif;margin:0}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -43,9 +42,6 @@ textarea{display:block;width:100%;height:212px;margin:10px 0 12px;padding:10px 1
 .row button{min-height:44px;padding:0 15px;border-radius:12px;border:2px solid #ecd3b4;background:#fff;font-weight:700}
 .row button:hover{border-color:var(--red)}
 #msg{color:var(--soft);font-size:15px;min-height:21px;margin:4px 0 0}
-ol{list-style:none;margin:8px 0 0;padding:0;max-height:190px;overflow:auto}
-li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:2px dashed #ecd3b4}
-li:first-child{border:0}li b{overflow-wrap:anywhere}li span{color:var(--soft);white-space:nowrap}
 fieldset{border:0;padding:0;margin:0}fieldset:disabled{opacity:.55}
 dialog{border:0;padding:0;background:none;width:min(560px,calc(100% - 24px));max-width:none;overflow:visible;text-align:center;color:var(--ink)}
 dialog::backdrop{background:#2b0d5dd9}
@@ -81,8 +77,6 @@ dialog[open] .win{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
   </fieldset>
   <p id="msg" role="status">Bấm vào một ô trên vòng quay để sửa tên đó.</p>
  </section>
- <section class="card" id="log" hidden><svg class="cap" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M4 34Q-4 14 24 14Q48-2 78 10Q112-4 146 9Q176 0 204 10Q240-4 272 9Q300 0 326 11Q356 2 378 14Q404 16 396 34Q372 26 344 33Q310 25 280 32Q244 24 210 33Q176 25 140 32Q104 25 70 33Q36 26 4 34Z"/></svg>
-  <div class="head"><h2>Đã trúng Túi quà</h2><div class="row"><button id="wipe">Xóa</button></div></div><ol id="wins"></ol></section>
 </div>
 </main>
 <dialog id="dlg" aria-labelledby="who"><div class="win"><img src="img/tui-qua.webp" alt="Túi quà ông già Noel"><svg class="drift" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M4 36Q-6 16 26 14Q60-2 96 10Q140-4 190 8Q240-4 290 10Q330-2 372 14Q406 16 396 36Q300 28 200 36Q100 28 4 36Z"/></svg>
@@ -92,8 +86,9 @@ dialog[open] .win{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
 {
 const $=i=>document.getElementById(i),KEY='vq-tui-qua-1',TAU=Math.PI*2;
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S={text:Array.from({length:8},(_,i)=>'Tên '+(i+1)).join('\n'),snd:true,wins:[]};
+let S={text:Array.from({length:8},(_,i)=>'Tên '+(i+1)).join('\n'),snd:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+delete S.wins;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 let rot=0,busy=false,prev=null,shown=[];
 const list=()=>S.text.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -123,8 +118,6 @@ function refresh(){
  shown=list();const n=shown.length,d=n-new Set(shown.map(x=>x.toLowerCase())).size;
  $('cnt').textContent=n+' tên';$('dup').hidden=!d;$('dup').textContent=`Bỏ ${d} tên trùng`;
  $('undo').hidden=prev===null;$('go').disabled=busy||n<2;
- $('log').hidden=!S.wins.length;
- $('wins').replaceChildren(...S.wins.map(w=>{const l=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=w.n;s.textContent=w.t;l.append(b,s);return l}));
  draw();save()}
 const put=(t,keep=true)=>{prev=keep?S.text:null;S.text=t;$('names').value=t;refresh()};
 const say=t=>$('msg').textContent=t;
@@ -143,10 +136,9 @@ function spin(){
  requestAnimationFrame(step)}
 function done(k){
  const name=shown[k];$('ptr').style.transform='';rot%=360;busy=false;$('ctl').disabled=false;$('go').lastElementChild.textContent='Quay';$('go').lastElementChild.style.fontSize='';
- S.wins.unshift({n:name,t:new Date().toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})});
  $('names').value=S.text;prev=null;save();$('who').textContent=name;$('dlg').showModal();
  [523,659,784,1047].forEach((f,i)=>beep(f,.5,.16,i*.13));confetti()}
-$('dlg').addEventListener('close',()=>{say(`${S.wins[0].n} đã trúng Túi quà.`);refresh()});
+$('dlg').addEventListener('close',()=>{say(`${$('who').textContent} đã trúng Túi quà.`);refresh()});
 $('ok').onclick=()=>$('dlg').close();
 $('go').onclick=spin;
 $('names').value=S.text;$('names').oninput=e=>{S.text=e.target.value;prev=null;refresh();say(shown.length<2?'Cần ít nhất 2 tên để quay.':'Bấm vào một ô trên vòng quay để sửa tên đó.')};
@@ -154,7 +146,6 @@ $('mix').onclick=()=>{const l=list();for(let i=l.length-1;i>0;i--){const j=rnd(i
 $('dup').onclick=()=>{const h=new Set;put(list().filter(x=>!h.has(x.toLowerCase())&&h.add(x.toLowerCase())).join('\n'))};
 $('clr').onclick=()=>{put('');say('Dán danh sách tên vào ô trên, mỗi dòng một tên.');$('names').focus()};
 $('undo').onclick=()=>put(prev,false);
-$('wipe').onclick=()=>{S.wins=[];refresh()};
 const sndUI=()=>{$('snd').textContent='Tiếng: '+(S.snd?'bật':'tắt');$('snd').setAttribute('aria-pressed',S.snd)};sndUI();
 $('snd').onclick=()=>{S.snd=!S.snd;sndUI();save()};
 $('wheel').onclick=e=>{ // bấm vào ô -> chọn đúng dòng tên đó
